@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vacation Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0B2545;
+    --gold: #C9A84C;
+    --gold-light: #e8d4a0;
+    --cream: #FAF8F4;
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --border: rgba(201,168,76,0.25);
+    --radius: 2px;
+    --transition: 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  .hero { background: var(--navy); padding: 56px 48px 48px; position: relative; overflow: hidden; }
+  .hero::after { content:''; position:absolute; right:-60px; top:-60px; width:320px; height:320px; border-radius:50%; border:1px solid rgba(201,168,76,0.15); }
+  .hero::before { content:''; position:absolute; right:40px; top:40px; width:180px; height:180px; border-radius:50%; border:1px solid rgba(201,168,76,0.1); }
+  .hero-label { font-size:10px; font-weight:500; letter-spacing:3px; text-transform:uppercase; color:var(--gold); margin-bottom:16px; }
+  .hero h1 { font-family:'Cormorant Garamond',serif; font-size:52px; font-weight:300; color:#fff; line-height:1.1; margin-bottom:12px; }
+  .hero h1 em { font-style:italic; color:var(--gold-light); }
+  .hero p { font-size:14px; color:rgba(255,255,255,0.55); font-weight:300; max-width:400px; line-height:1.7; }
+
+  .progress-wrap { background:var(--navy); padding:0 48px 32px; }
+  .progress-bar-outer { height:1px; background:rgba(255,255,255,0.1); position:relative; }
+  .progress-bar-inner { height:1px; background:var(--gold); transition:width var(--transition); position:relative; }
+  .progress-bar-inner::after { content:''; position:absolute; right:-3px; top:-3px; width:7px; height:7px; background:var(--gold); border-radius:50%; }
+  .progress-label { font-size:11px; color:rgba(255,255,255,0.35); letter-spacing:1px; margin-top:10px; font-weight:300; }
+
+  .content { padding:48px 48px 64px; max-width:780px; margin:0 auto; }
+
+  .question-block { animation: fadeUp 0.5s ease both; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+  .q-num { font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); font-weight:500; margin-bottom:10px; }
+  .q-text { font-family:'Cormorant Garamond',serif; font-size:32px; font-weight:300; line-height:1.25; color:var(--navy); margin-bottom:8px; }
+  .q-hint { font-size:12px; color:var(--text-muted); margin-bottom:24px; font-style:italic; line-height:1.6; }
+
+  .multi-hint {
+    font-size:11px; color:var(--gold); letter-spacing:1.5px; text-transform:uppercase;
+    margin-bottom:18px; display:flex; align-items:center; gap:8px; font-weight:500;
+  }
+  .multi-hint-box {
+    width:14px; height:14px; border:1.5px solid var(--gold); border-radius:2px;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .multi-hint-box::after {
+    content:''; width:7px; height:5px;
+    border-left:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold);
+    transform:rotate(-45deg) translateY(-1px);
+  }
+
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:32px; }
+
+  .option-btn {
+    background:#fff; border:1px solid var(--border); border-radius:var(--radius);
+    padding:18px 20px; cursor:pointer; text-align:left; transition:var(--transition);
+    position:relative; overflow:hidden; user-select:none;
+  }
+  .option-btn::before {
+    content:''; position:absolute; inset:0; background:var(--navy);
+    transform:scaleX(0); transform-origin:left; transition:transform var(--transition);
+  }
+  .option-btn:hover::before, .option-btn.selected::before { transform:scaleX(1); }
+  .option-btn .opt-icon { font-size:20px; margin-bottom:8px; position:relative; display:block; }
+  .option-btn .opt-label { font-size:14px; font-weight:400; color:var(--text); position:relative; transition:color var(--transition); display:block; line-height:1.4; }
+  .option-btn .opt-sub { font-size:12px; color:var(--text-muted); position:relative; transition:color var(--transition); display:block; margin-top:3px; }
+  .option-btn:hover .opt-label, .option-btn.selected .opt-label { color:#fff; }
+  .option-btn:hover .opt-sub, .option-btn.selected .opt-sub { color:rgba(255,255,255,0.55); }
+  .option-btn.selected { border-color:var(--navy); }
+
+  .option-check {
+    position:absolute; top:10px; right:10px; width:20px; height:20px;
+    border-radius:3px; background:var(--gold);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; transition:opacity 0.2s; z-index:1;
+  }
+  .option-btn.selected .option-check { opacity:1; }
+  .option-check::after {
+    content:''; width:7px; height:5px;
+    border-left:1.5px solid var(--navy); border-bottom:1.5px solid var(--navy);
+    transform:rotate(-45deg) translateY(-1px);
+  }
+
+  .nav-row { display:flex; align-items:center; justify-content:space-between; margin-top:8px; }
+  .btn-next {
+    background:var(--navy); color:#fff; border:none; border-radius:var(--radius);
+    padding:14px 36px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500;
+    letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:var(--transition);
+    position:relative; overflow:hidden;
+  }
+  .btn-next::after { content:''; position:absolute; inset:0; background:var(--gold); transform:scaleX(0); transform-origin:left; transition:transform var(--transition); }
+  .btn-next:hover::after { transform:scaleX(1); }
+  .btn-next span { position:relative; z-index:1; }
+  .btn-next:disabled { opacity:0.3; cursor:not-allowed; }
+  .btn-next:disabled::after { display:none; }
+  .btn-back { background:none; border:none; font-size:12px; color:var(--text-muted); cursor:pointer; letter-spacing:1px; text-transform:uppercase; font-family:'DM Sans',sans-serif; transition:color 0.2s; }
+  .btn-back:hover { color:var(--navy); }
+
+  .results-header { margin-bottom:40px; }
+  .results-header .r-label { font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); font-weight:500; margin-bottom:10px; }
+  .results-header h2 { font-family:'Cormorant Garamond',serif; font-size:40px; font-weight:300; color:var(--navy); line-height:1.15; }
+  .results-header p { font-size:13px; color:var(--text-muted); margin-top:10px; line-height:1.7; max-width:500px; }
+
+  .dest-card { background:#fff; border:1px solid var(--border); border-radius:var(--radius); margin-bottom:20px; overflow:hidden; animation:fadeUp 0.5s ease both; }
+  .dest-card:nth-child(2) { animation-delay:0.1s; }
+  .dest-card:nth-child(3) { animation-delay:0.2s; }
+
+  .dest-card-top { background:var(--navy); padding:24px 28px 20px; position:relative; overflow:hidden; }
+  .dest-rank { font-family:'Cormorant Garamond',serif; font-size:72px; font-weight:300; color:rgba(255,255,255,0.07); line-height:1; position:absolute; right:20px; top:4px; pointer-events:none; }
+  .dest-badge { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); font-weight:500; margin-bottom:8px; }
+  .dest-name { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:300; color:#fff; line-height:1.15; }
+  .dest-tagline { font-size:12px; color:rgba(255,255,255,0.45); margin-top:4px; font-weight:300; }
+
+  .dest-card-body { padding:24px 28px; }
+
+  .flight-tag {
+    display:inline-flex; align-items:center; gap:6px;
+    background:rgba(201,168,76,0.1); border:1px solid rgba(201,168,76,0.3);
+    border-radius:20px; padding:4px 12px; margin-bottom:16px;
+    font-size:12px; font-weight:500; color:var(--navy);
+  }
+
+  .dest-description { font-size:14px; line-height:1.75; color:var(--text-muted); margin-bottom:20px; }
+  .dest-pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .dest-pill { font-size:11px; padding:4px 12px; border:1px solid var(--border); border-radius:20px; color:var(--navy); font-weight:500; letter-spacing:0.5px; }
+
+  .dest-meta { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; padding-top:20px; border-top:1px solid rgba(201,168,76,0.15); }
+  .dest-meta-item label { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:4px; }
+  .dest-meta-item span { font-size:13px; font-weight:500; color:var(--navy); }
+
+  .btn-restart { margin-top:40px; background:none; border:1px solid var(--border); border-radius:var(--radius); padding:14px 36px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; letter-spacing:2px; text-transform:uppercase; color:var(--navy); cursor:pointer; transition:var(--transition); }
+  .btn-restart:hover { background:var(--navy); color:#fff; border-color:var(--navy); }
+
+  .loading-block { text-align:center; padding:60px 0; animation:fadeUp 0.4s ease both; }
+  .loading-spinner { width:36px; height:36px; border:1px solid var(--border); border-top-color:var(--gold); border-radius:50%; animation:spin 0.9s linear infinite; margin:0 auto 20px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-block p { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:300; color:var(--navy); }
+  .loading-block small { font-size:12px; color:var(--text-muted); margin-top:6px; display:block; }
+
+  @media (max-width:600px) {
+    .hero { padding:40px 24px 32px; }
+    .hero h1 { font-size:36px; }
+    .progress-wrap { padding:0 24px 24px; }
+    .content { padding:32px 24px 48px; }
+    .options-grid { grid-template-columns:1fr; }
+    .q-text { font-size:26px; }
+    .dest-meta { grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-label">Travel Intelligence</div>
+  <h1>Tu próxima<br><em>gran aventura</em></h1>
+  <p>Respondé 11 preguntas y diseñamos tres destinos perfectamente alineados a tu perfil. Podés seleccionar múltiples opciones en cada pregunta.</p>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-bar-outer">
+    <div class="progress-bar-inner" id="progressBar" style="width:0%"></div>
+  </div>
+  <div class="progress-label" id="progressLabel">Pregunta 1 de 11</div>
+</div>
+
+<div class="content" id="mainContent"></div>
+
+<script>
+const TOTAL = 11;
+
+const questions = [
+  {
+    q: "¿Cuántas horas de vuelo estás dispuesto/a a tolerar desde Argentina?",
+    hint: "Parámetro de distancia. Se calcula desde Buenos Aires (EZE/AEP) e incluye posibles escalas razonables.",
+    opts: [
+      { icon:"🛫", label:"Hasta 3 horas", sub:"Uruguay, Brasil sur, Chile, Bolivia" },
+      { icon:"✈️", label:"Hasta 6 horas", sub:"Caribe, Colombia, Perú, Ecuador, Brasil norte" },
+      { icon:"🌍", label:"Hasta 12 horas", sub:"Europa occidental, EE.UU., México, Centroamérica" },
+      { icon:"🌏", label:"Más de 12 horas", sub:"Asia, Oceanía, África, Oriente Medio, Europa del Este" }
+    ]
+  },
+  {
+    q: "¿Qué tipo de paisaje te llama más?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"🏖️", label:"Mar y playa", sub:"Costas tropicales o mediterráneas" },
+      { icon:"🏔️", label:"Montaña y naturaleza", sub:"Alturas, bosques, glaciares" },
+      { icon:"🏙️", label:"Ciudad y cultura", sub:"Arte, gastronomía, arquitectura" },
+      { icon:"🏜️", label:"Desierto y paisajes áridos", sub:"Dunas, cañones, inmensidad" }
+    ]
+  },
+  {
+    q: "¿Cuál es tu ritmo de viaje ideal?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"🛋️", label:"Relax total", sub:"Descanso, sin agenda fija" },
+      { icon:"⚖️", label:"Equilibrio", sub:"Mezcla de actividad y descanso" },
+      { icon:"🎒", label:"Activo y movido", sub:"Explorar cada rincón" },
+      { icon:"🏃", label:"Aventura pura", sub:"Adrenalina, deportes extremos" }
+    ]
+  },
+  {
+    q: "¿Qué duración tenés en mente para este viaje?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"🌙", label:"4–6 días", sub:"Escapada corta e intensa" },
+      { icon:"🗓️", label:"7–10 días", sub:"La duración clásica" },
+      { icon:"📅", label:"2–3 semanas", sub:"Viaje largo y profundo" },
+      { icon:"🌍", label:"Un mes o más", sub:"Inmersión total" }
+    ]
+  },
+  {
+    q: "¿Con quién viajás?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"🧍", label:"Solo/a", sub:"Libertad absoluta" },
+      { icon:"💑", label:"En pareja", sub:"Romántico o de aventura" },
+      { icon:"👨‍👩‍👧", label:"Con familia", sub:"Con niños o adolescentes" },
+      { icon:"👫", label:"Con amigos", sub:"Grupo de 3 o más" }
+    ]
+  },
+  {
+    q: "¿Cuál es tu nivel de presupuesto diario estimado?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"💰", label:"Económico", sub:"Hasta USD 100/día" },
+      { icon:"💳", label:"Moderado", sub:"USD 100–250/día" },
+      { icon:"💎", label:"Premium", sub:"USD 250–600/día" },
+      { icon:"👑", label:"Lujo sin límite", sub:"Lo mejor disponible" }
+    ]
+  },
+  {
+    q: "¿Qué experiencia querés que defina el viaje?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"🍽️", label:"Gastronomía de alto nivel", sub:"Restaurantes, mercados, catas" },
+      { icon:"🎭", label:"Arte y cultura", sub:"Museos, historia, patrimonio" },
+      { icon:"🌊", label:"Contacto con la naturaleza", sub:"Fauna, ecosistemas únicos" },
+      { icon:"🎯", label:"Deportes y aventura", sub:"Trekking, surf, buceo, esquí" }
+    ]
+  },
+  {
+    q: "¿Qué clima preferís durante el viaje?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"☀️", label:"Caluroso y soleado", sub:"Más de 28°C, verano pleno" },
+      { icon:"🌤️", label:"Templado y agradable", sub:"Entre 18–26°C" },
+      { icon:"❄️", label:"Frío y nevado", sub:"Bajo 10°C, atmósfera invernal" },
+      { icon:"🌿", label:"Tropical o selvático", sub:"Húmedo, exuberante, verde" }
+    ]
+  },
+  {
+    q: "¿Qué tan importante es la gastronomía local?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"⭐", label:"Fundamental", sub:"La comida es parte central del viaje" },
+      { icon:"👍", label:"Importante pero no central", sub:"Me gusta probar cosas nuevas" },
+      { icon:"😊", label:"Me adapto a cualquier cosa", sub:"No es prioridad" },
+      { icon:"🏠", label:"Prefiero lo conocido", sub:"Me quedo en zona de confort" }
+    ]
+  },
+  {
+    q: "¿Qué tipo de alojamiento preferís?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"🏨", label:"Hotel boutique o de diseño", sub:"Carácter, estilo, experiencia" },
+      { icon:"🏩", label:"Resort o lodge all-inclusive", sub:"Comodidad sin preocupaciones" },
+      { icon:"🏡", label:"Casa o villa privada", sub:"Intimidad y espacio propio" },
+      { icon:"⛺", label:"Glamping o eco-lodge", sub:"Naturaleza con confort" }
+    ]
+  },
+  {
+    q: "¿Qué querés sentir al volver a casa?",
+    hint: "Podés elegir más de uno.",
+    opts: [
+      { icon:"🔋", label:"Completamente renovado/a", sub:"Recargado, descansado, en paz" },
+      { icon:"🤯", label:"Con la cabeza llena de ideas", sub:"Inspirado, estimulado, nuevo" },
+      { icon:"❤️", label:"Con conexión emocional profunda", sub:"Lugar que te cambió algo" },
+      { icon:"🏆", label:"Con hazañas que contar", sub:"Aventuras, logros, adrenalina" }
+    ]
+  }
+];
+
+let current = 0;
+const answers = {};
+
+function getSet(idx) {
+  if (!answers[idx]) answers[idx] = new Set();
+  return answers[idx];
+}
+
+function updateProgress() {
+  const pct = (current / TOTAL) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent =
+    current < TOTAL ? `Pregunta ${current + 1} de ${TOTAL}` : 'Analizando tu perfil…';
+}
+
+function renderQuestion(idx) {
+  const q = questions[idx];
+  const wrap = document.getElementById('mainContent');
+  wrap.innerHTML = '';
+
+  const block = document.createElement('div');
+  block.className = 'question-block';
+  block.innerHTML = `
+    <div class="q-num">Pregunta ${idx + 1} / ${TOTAL}</div>
+    <div class="q-text">${q.q}</div>
+    ${q.hint ? `<div class="q-hint">${q.hint}</div>` : ''}
+    <div class="multi-hint"><div class="multi-hint-box"></div>Selección múltiple habilitada</div>
+    <div class="options-grid" id="optGrid"></div>
+    <div class="nav-row">
+      <button class="btn-back" id="btnBack" ${idx === 0 ? 'style="visibility:hidden"' : ''}>← Anterior</button>
+      <button class="btn-next" id="btnNext" disabled><span>Continuar →</span></button>
+    </div>
+  `;
+  wrap.appendChild(block);
+
+  const grid = document.getElementById('optGrid');
+  const sel = getSet(idx);
+
+  const refreshNext = () => {
+    document.getElementById('btnNext').disabled = sel.size === 0;
+  };
+
+  q.opts.forEach((o, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn' + (sel.has(i) ? ' selected' : '');
+    btn.innerHTML = `
+      <div class="option-check"></div>
+      <span class="opt-icon">${o.icon}</span>
+      <span class="opt-label">${o.label}</span>
+      <span class="opt-sub">${o.sub}</span>
+    `;
+    btn.addEventListener('click', () => {
+      if (sel.has(i)) { sel.delete(i); btn.classList.remove('selected'); }
+      else { sel.add(i); btn.classList.add('selected'); }
+      refreshNext();
+    });
+    grid.appendChild(btn);
+  });
+
+  refreshNext();
+
+  document.getElementById('btnNext').addEventListener('click', () => {
+    current++;
+    updateProgress();
+    current < TOTAL ? renderQuestion(current) : showLoading();
+  });
+
+  document.getElementById('btnBack').addEventListener('click', () => {
+    current--;
+    updateProgress();
+    renderQuestion(current);
+  });
+
+  updateProgress();
+}
+
+function showLoading() {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="loading-block">
+      <div class="loading-spinner"></div>
+      <p>Diseñando tus destinos ideales…</p>
+      <small>Analizando perfil y calculando tiempos de vuelo</small>
+    </div>
+  `;
+  buildPromptAndCall();
+}
+
+function buildPromptAndCall() {
+  const keys = [
+    "Máximo tiempo de vuelo aceptado desde Buenos Aires (incluyendo escalas)",
+    "Paisaje preferido",
+    "Ritmo de viaje",
+    "Duración del viaje",
+    "Compañía de viaje",
+    "Presupuesto diario",
+    "Experiencia central buscada",
+    "Clima preferido",
+    "Importancia de la gastronomía",
+    "Tipo de alojamiento",
+    "Sensación deseada al volver"
+  ];
+
+  let profile = "";
+  for (let i = 0; i < TOTAL; i++) {
+    const sel = answers[i];
+    if (!sel || sel.size === 0) continue;
+    const vals = [...sel].map(j => `${questions[i].opts[j].label} (${questions[i].opts[j].sub})`).join(" / ");
+    profile += `- ${keys[i]}: ${vals}\n`;
+  }
+
+  const prompt = `Sos un experto en turismo de lujo y experiencial a nivel mundial, con conocimiento preciso de tiempos de vuelo reales desde Buenos Aires, Argentina.
+
+Analizá el siguiente perfil de viajero y proponé exactamente 3 destinos de viaje distintos. CRÍTICO: respetá estrictamente el máximo de horas de vuelo declarado. Los tiempos se calculan desde Buenos Aires (EZE o AEP) al aeropuerto principal del destino, contando escalas razonables y habituales. No propongas destinos que excedan ese límite.
+
+PERFIL DEL VIAJERO:
+${profile}
+
+Respondé ÚNICAMENTE en formato JSON PURO (sin markdown, sin backticks, sin ningún texto antes o después):
+{
+  "destinos": [
+    {
+      "nombre": "Ciudad o región, País",
+      "tipo": "Etiqueta corta tipo experiencia (ej: Escapada Cultural)",
+      "tagline": "Frase poética evocadora de máx 8 palabras",
+      "descripcion": "2-3 oraciones que conecten este destino exactamente con las preferencias del viajero. Sé específico y evocador.",
+      "highlights": ["experiencia clave 1", "experiencia clave 2", "experiencia clave 3", "experiencia clave 4"],
+      "vuelo_desde_bue": "X–Y hs desde Buenos Aires",
+      "mejor_epoca": "Mes(es) recomendados",
+      "presupuesto_estimado": "USD X–Y / día",
+      "duracion_ideal": "X–Y días"
+    }
+  ]
+}
+
+Reglas:
+- Los 3 destinos deben ser geográficamente distintos entre sí, pero todos dentro del límite de vuelo indicado.
+- Usá tiempos de vuelo reales aproximados, sin inventar.
+- No incluyas ningún texto fuera del JSON.`;
+
+  // Apunta al proxy en Railway — reemplazar con tu URL real después del deploy
+  const PROXY_URL = "https://TU-PROYECTO.up.railway.app/api/chat";
+
+  fetch(PROXY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    const raw = data.content?.find(b => b.type === "text")?.text || "";
+    let parsed;
+    try {
+      parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+    } catch(e) { showError(); return; }
+    showResults(parsed.destinos);
+  })
+  .catch(() => showError());
+}
+
+function showResults(destinos) {
+  const wrap = document.getElementById('mainContent');
+  wrap.innerHTML = '';
+
+  const header = document.createElement('div');
+  header.className = 'results-header question-block';
+  header.innerHTML = `
+    <div class="r-label">Tus destinos ideales</div>
+    <h2>Tres propuestas<br>a tu medida</h2>
+    <p>Calibradas en base a tus preferencias y al tiempo de vuelo máximo declarado desde Buenos Aires.</p>
+  `;
+  wrap.appendChild(header);
+
+  const ranks = ["Primera opción", "Segunda opción", "Tercera opción"];
+
+  destinos.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'dest-card';
+    card.innerHTML = `
+      <div class="dest-card-top">
+        <div class="dest-badge">${ranks[i]} · ${d.tipo || ''}</div>
+        <div class="dest-name">${d.nombre}</div>
+        <div class="dest-tagline">${d.tagline || ''}</div>
+        <div class="dest-rank">${i + 1}</div>
+      </div>
+      <div class="dest-card-body">
+        ${d.vuelo_desde_bue ? `<div class="flight-tag">✈️ &nbsp;${d.vuelo_desde_bue}</div>` : ''}
+        <p class="dest-description">${d.descripcion}</p>
+        <div class="dest-pills">${(d.highlights || []).map(h => `<span class="dest-pill">${h}</span>`).join('')}</div>
+        <div class="dest-meta">
+          <div class="dest-meta-item"><label>Mejor época</label><span>${d.mejor_epoca || '—'}</span></div>
+          <div class="dest-meta-item"><label>Presupuesto est.</label><span>${d.presupuesto_estimado || '—'}</span></div>
+          <div class="dest-meta-item"><label>Duración ideal</label><span>${d.duracion_ideal || '—'}</span></div>
+          <div class="dest-meta-item"><label>Vuelo desde BUE</label><span>${d.vuelo_desde_bue || '—'}</span></div>
+        </div>
+      </div>
+    `;
+    wrap.appendChild(card);
+  });
+
+  const btn = document.createElement('button');
+  btn.className = 'btn-restart';
+  btn.textContent = 'Volver a comenzar';
+  btn.addEventListener('click', () => {
+    current = 0;
+    Object.keys(answers).forEach(k => delete answers[k]);
+    updateProgress();
+    renderQuestion(0);
+  });
+  wrap.appendChild(btn);
+}
+
+function showError() {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="loading-block">
+      <p style="color:#c0392b">Ocurrió un error al generar los destinos.</p>
+      <small>Por favor intentá de nuevo.</small><br><br>
+      <button class="btn-restart" onclick="location.reload()">Reintentar</button>
+    </div>
+  `;
+}
+
+renderQuestion(0);
+</script>
+</body>
+</html>
